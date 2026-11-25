@@ -67,7 +67,7 @@ class TextOptions extends EventDispatcher
 		return this._charSpreadingAllowIrregular;
 	}
 	
-	private var _charSpreadingMax:Float = 0.0;
+	private var _charSpreadingMax:Float = 1.0;
 	private inline function get_charSpreadingMax():Float { return this._charSpreadingMax; }
 	private function set_charSpreadingMax(value:Float):Float
 	{
@@ -240,7 +240,7 @@ class TextOptions extends EventDispatcher
 	{
 		this._autoSize = TextFieldAutoSize.NONE;
 		this._charSpreadingAllowIrregular = false;
-		this._charSpreadingMax = 0.0;
+		this._charSpreadingMax = 1.0;
 		this._charSpreadingSpaceRatio = 4.0;
 		this._hyphenationMinLength = 7;
 		this._hyphenationSpaceRatio = 4.0;
