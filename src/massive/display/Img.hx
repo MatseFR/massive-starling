@@ -45,13 +45,13 @@ class Img extends QuadBase
 		{
 			if (_POOL.length == 0) break;
 			images[images.length] = _POOL.pop();
-			numImages--;
+			--numImages;
 		}
 		
 		while (numImages != 0)
 		{
 			images[images.length] = new Img();
-			numImages--;
+			--numImages;
 		}
 		
 		return images;
