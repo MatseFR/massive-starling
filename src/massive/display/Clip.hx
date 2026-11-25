@@ -349,7 +349,7 @@ class Clip extends Img
 		play(anim.animation, anim.frameIndex, anim.numLoops, anim.animationCompleteCallback);
 	}
 	
-	public function queue(animation:Animation, frameIndex:Int = 0, numLoops:Int = -1, animationCompleteCallback:Clip->Void, removeOnPlay:Bool = true):Void
+	public function queue(animation:Animation, frameIndex:Int = 0, numLoops:Int = -1, animationCompleteCallback:Clip->Void = null, removeOnPlay:Bool = true):Void
 	{
 		var anim:QueuedAnimation = QueuedAnimation.fromPool(animation, frameIndex, numLoops, animationCompleteCallback, removeOnPlay);
 		this._animationQueue[this._animationQueue.length] = anim;
