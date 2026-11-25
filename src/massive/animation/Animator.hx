@@ -11,7 +11,7 @@ import openfl.Vector;
 #end
 
 /**
- * Animates clips
+ * Animates stuff
  * @author Matse
  */
 class Animator implements IAnimatable
@@ -21,7 +21,20 @@ class Animator implements IAnimatable
 	 */
 	public var animate:Bool = true;
 	
+	public var numAnimatables(get, never):Int;
+	
+	private function get_numAnimatables():Int 
+	{
+		var num:Int = 0;
+		for (i in 0...this._animatables.length)
+		{
+			if (this._animatables[i] != null) ++num;
+		}
+		return num;
+	}
+	
 	#if flash
+	private var _animatables:Vector<IAnimatable>;
 	private var _basicClipLists:Vector<Vector<Clip>>;
 	private var _basicClips:Vector<Clip>;
 	private var _clipLists:Vector<Vector<Clip>>;
@@ -33,6 +46,7 @@ class Animator implements IAnimatable
 	private var _particleSystemList:Vector<Vector<ParticleSystem>>;
 	private var _particleSystems:Vector<ParticleSystem>;
 	#else
+	private var _animatables:Array<IAnimatable>;
 	private var _basicClipLists:Array<Array<Clip>>;
 	private var _basicClips:Array<Clip>;
 	private var _clipLists:Array<Array<Clip>>;
@@ -48,6 +62,7 @@ class Animator implements IAnimatable
 	public function new()
 	{
 		#if flash
+		this._animatables = new Vector<IAnimatable>();
 		this._basicClipLists = new Vector<Vector<Clip>>();
 		this._basicClips = new Vector<Clip>();
 		this._clipLists = new Vector<Vector<Clip>>();
@@ -59,6 +74,7 @@ class Animator implements IAnimatable
 		this._particleSystemList = new Vector<Vector<ParticleSystem>>();
 		this._particleSystems = new Vector<ParticleSystem>();
 		#else
+		this._animatables = new Array<IAnimatable>();
 		this._basicClipLists = new Array<Array<Clip>>();
 		this._basicClips = new Array<Clip>();
 		this._clipLists = new Array<Array<Clip>>();
@@ -75,6 +91,7 @@ class Animator implements IAnimatable
 	public function clear():Void
 	{
 		#if flash
+		this._animatables.length = 0;
 		this._basicClipLists.length = 0;
 		this._basicClips.length = 0;
 		this._clipLists.length = 0;
@@ -86,6 +103,7 @@ class Animator implements IAnimatable
 		this._particleSystemList.length = 0;
 		this._particleSystems.length = 0;
 		#else
+		this._animatables.resize(0);
 		this._basicClipLists.resize(0);
 		this._basicClips.resize(0);
 		this._clipLists.resize(0);
@@ -98,6 +116,29 @@ class Animator implements IAnimatable
 		this._particleSystems.resize(0);
 		#end
 	}
+	
+	// Animatables
+	public function addAnimatable(animatable:IAnimatable):Void
+	{
+		//#if debug
+		//if (this._animatables.indexOf(animatable) != -1)
+		//{
+			//trace("Animator.addAnimatable ::: animatable already added, adding a second time");
+		//}
+		//#end
+		this._animatables[this._animatables.length] = animatable;
+	}
+	
+	public function hasAnimatable(animatable:IAnimatable):Bool
+	{
+		return this._animatables.indexOf(animatable) != -1;
+	}
+	
+	public function removeAnimatable(animatable:IAnimatable):Void
+	{
+		this._animatables[this._animatables.indexOf(animatable)] = null;
+	}
+	//\Animatables
 	
 	// Basic clips
 	/**
@@ -386,6 +427,44 @@ class Animator implements IAnimatable
 		if (!this.animate) return;
 		
 		var count:Int;
+		var currentIndex:Int = 0;
+		var object:IAnimatable;
+		var j:Int = 0;
+		
+		count = this._animatables.length;
+		while (j < count)
+		{
+			object = this._animatables[j];
+			if (object != null)
+			{
+				// shift objects into empty slots along the way
+				if (currentIndex != j)
+				{
+					this._animatables[currentIndex] = object;
+					this._animatables[j] = null;
+				}
+				object.advanceTime(time);
+				++currentIndex;
+			}
+			++j;
+		}
+		
+		if (currentIndex != count)
+		{
+			count = this._animatables.length; // count might have changed!
+			while (j < count)
+			{
+				this._animatables[currentIndex] = this._animatables[j];
+				
+				++currentIndex;
+				++j;
+			}
+			#if flash
+			this._animatables.length = currentIndex;
+			#else
+			this._animatables.resize(currentIndex);
+			#end
+		}
 		
 		if (this._basicClips.length != 0) animateBasicClips(this._basicClips, time);
 		count = this._basicClipLists.length;
