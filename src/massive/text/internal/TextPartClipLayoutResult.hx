@@ -39,8 +39,6 @@ class TextPartClipLayoutResult extends TextPartLayoutResult
 	public function getImages(display:MassiveDisplay, datas:Array<Img>, imgStorage:Array<Img>, clipStorage:Array<Clip>, addedTextures:Array<Texture>, animationEnabled:Bool):Void
 	#end
 	{
-		if (this.elementLocations.length == 0) return;
-		
 		var clip:Clip;
 		var location:ClipLocation = cast this.elementLocations[0];
 		var frame:Frame = location.clipConfig.animation.referenceFrame;

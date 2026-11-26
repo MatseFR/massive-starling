@@ -5,7 +5,6 @@ import massive.display.MassiveDisplay;
 #if flash
 import openfl.Vector;
 #end
-import massive.animation.group.GroupAnimation;
 import starling.textures.Texture;
 
 /**
@@ -39,8 +38,6 @@ class TextPartImgLayoutResult extends TextPartLayoutResult
 	public function getImages(display:MassiveDisplay, datas:Array<Img>, imgStorage:Array<Img>, clipStorage:Array<Clip>, addedTextures:Array<Texture>, animationEnabled:Bool):Void
 	#end
 	{
-		if (this.elementLocations.length == 0) return;
-		
 		var img:Img;
 		var location:ImgLocation;
 		

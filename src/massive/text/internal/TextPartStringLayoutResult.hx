@@ -60,8 +60,6 @@ class TextPartStringLayoutResult extends TextPartLayoutResult
 	public function getImages(display:MassiveDisplay, datas:Array<Img>, imgStorage:Array<Img>, clipStorage:Array<Clip>, addedTextures:Array<Texture>, animationEnabled:Bool):Void
 	#end
 	{
-		if (this.elementLocations.length == 0) return;
-		
 		if (this.textureIndex == -1)
 		{
 			var texture:Texture = this.style.texture.root;
