@@ -34,9 +34,9 @@ class TextPartClipLayoutResult extends TextPartLayoutResult
 	}
 	
 	#if flash
-	public function getImages(display:MassiveDisplay, datas:Vector<Img>, imgStorage:Vector<Img>, clipStorage:Vector<Clip>, addedTextures:Vector<Texture>):Void
+	public function getImages(display:MassiveDisplay, datas:Vector<Img>, imgStorage:Vector<Img>, clipStorage:Vector<Clip>, addedTextures:Vector<Texture>, animationEnabled:Bool):Void
 	#else
-	public function getImages(display:MassiveDisplay, datas:Array<Img>, imgStorage:Array<Img>, clipStorage:Array<Clip>, addedTextures:Array<Texture>):Void
+	public function getImages(display:MassiveDisplay, datas:Array<Img>, imgStorage:Array<Img>, clipStorage:Array<Clip>, addedTextures:Array<Texture>, animationEnabled:Bool):Void
 	#end
 	{
 		if (this.elementLocations.length == 0) return;
@@ -76,6 +76,14 @@ class TextPartClipLayoutResult extends TextPartLayoutResult
 			clip.y = location.y + (frame.topHeight * location.scale);
 			clip.scale *= location.scale;
 			datas[datas.length] = clip;
+			this._animImgs[i] = clip;
+		}
+		
+		if (animationEnabled)
+		{
+			if (this.animation != null) this.animation.init(this._animImgs);
+			if (this.animationIn != null) this.animationIn.init(this._animImgs, true);
+			if (this.animationOut != null) this.animationOut.init(this._animImgs, true);
 		}
 	}
 	
