@@ -1,4 +1,6 @@
 package massive.text;
+import massive.animation.group.GroupAnimationInOutSet;
+import massive.animation.group.GroupAnimationRepeatSet;
 import massive.text.internal.TextPart;
 
 /**
@@ -15,11 +17,35 @@ class Text
 		return new Text(format, options);
 	}
 	
+	public var animation(get, set):GroupAnimationInOutSet;
+	public var animationIn(get, set):GroupAnimationInOutSet;
+	public var animationOut(get, set):GroupAnimationInOutSet;
 	public var format(get, set):TextFormat;
 	public var numChars(get, never):Int;
 	public var numParts(get, never):Int;
 	public var options(get, set):TextOptions;
 	public var parts(default, null):Array<TextPart> = new Array<TextPart>();
+	
+	private var _animation:GroupAnimationInOutSet;
+	private function get_animation():GroupAnimationInOutSet { return this._animation; }
+	private function set_animation(value:GroupAnimationInOutSet):GroupAnimationInOutSet
+	{
+		return this._animation = value;
+	}
+	
+	private var _animationIn:GroupAnimationInOutSet;
+	private function get_animationIn():GroupAnimationInOutSet { return this._animationIn; }
+	private function set_animationIn(value:GroupAnimationInOutSet):GroupAnimationInOutSet
+	{
+		return this._animationIn = value;
+	}
+	
+	private var _animationOut:GroupAnimationInOutSet;
+	private function get_animationOut():GroupAnimationInOutSet { return this._animationOut; }
+	private function set_animationOut(value:GroupAnimationInOutSet):GroupAnimationInOutSet
+	{
+		return this._animationOut = value;
+	}
 	
 	private var _format:TextFormat = new TextFormat();
 	private function get_format():TextFormat { return this._format; }
@@ -31,14 +57,6 @@ class Text
 			return value;
 		}
 		this._format.copyFrom(value);
-		if (this.parts.length != 0)
-		{
-			this.parts[0].format = this._format;
-			for (i in 1...this.parts.length)
-			{
-				this.parts[i].format = this.parts[i - 1].format;
-			}
-		}
 		return this._format;
 	}
 	
@@ -81,6 +99,24 @@ class Text
 		}
 		this.parts.resize(0);
 		
+		if (this._animation != null)
+		{
+			this._animation.pool();
+			this._animation = null;
+		}
+		
+		if (this._animationIn != null)
+		{
+			this._animationIn.pool();
+			this._animationIn = null;
+		}
+		
+		if (this._animationOut != null)
+		{
+			this._animationOut.pool();
+			this._animationOut = null;
+		}
+		
 		this._format.clear();
 		this._options.clear();
 	}
@@ -114,6 +150,38 @@ class Text
 	public function getPartAt(index:Int):TextPart
 	{
 		return this.parts[index];
+	}
+	
+	public function setDefaults(format:TextFormat, animationEnabled:Bool, animationIn:GroupAnimationInOutSet, animationOut:GroupAnimationInOutSet, animation:GroupAnimationRepeatSet):Void
+	{
+		var count:Int = this.parts.length;
+		if (count != 0)
+		{
+			var prevPart:TextPart = this.parts[0];
+			if (animationEnabled)
+			{
+				prevPart.setDefaults(null, format, null, animationIn, null, animationOut, null, animation);
+			}
+			else
+			{
+				prevPart.setDefaults(null, format);
+			}
+			if (animationIn == null) animationIn = prevPart.animationIn;
+			if (animationOut == null) animationOut = prevPart.animationOut;
+			for (i in 1...count)
+			{
+				if (this.parts[i].isPause) continue;
+				if (animationEnabled)
+				{
+					this.parts[i].setDefaults(prevPart.format, format, prevPart.animationIn, animationIn, prevPart.animationOut, animationOut, prevPart.animation, animation);
+				}
+				else
+				{
+					this.parts[i].setDefaults(prevPart.format, format);
+				}
+				prevPart = this.parts[i];
+			}
+		}
 	}
 	
 }
