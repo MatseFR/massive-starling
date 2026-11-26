@@ -34,10 +34,21 @@ abstract class LatinRulesBase extends LangRules
 	public function new() 
 	{
 		super();
+		
+		addPauseForChar(",", 0.25);
+		addPauseForChar(":", 0.25);
+		addPauseForChar(";", 0.5);
+		addPauseForChar(".", 0.5);
+		addPauseForChar("!", 0.5);
+		addPauseForChar("?", 0.5);
+		addPauseForCharID(MassiveText.CHAR_CARRIAGE_RETURN, 1.0);
+		addPauseForCharID(MassiveText.CHAR_NEWLINE, 1.0);
 	}
 	
-	public function dispose():Void
+	override public function dispose():Void
 	{
+		super.dispose();
+		
 		this._breakableVowels.clear();
 		this._breakableVowelModifiers.clear();
 		this._forbiddenBreaks.clear();
