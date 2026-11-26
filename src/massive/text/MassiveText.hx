@@ -1,6 +1,6 @@
 package massive.text;
 import haxe.Json;
-import massive.animation.AnimationCollection;
+import massive.animation.group.inout.Pause;
 import massive.data.FrameCollection;
 import massive.text.internal.ClipConfig;
 import massive.text.internal.ClipLocation;
@@ -12,12 +12,9 @@ import massive.text.internal.Line;
 import massive.text.internal.LinePart;
 import massive.text.internal.TextLayoutResult;
 import massive.text.internal.TextPart;
-import massive.text.internal.TextPartClipLayoutResult;
-import massive.text.internal.TextPartImgLayoutResult;
 import massive.text.internal.TextPartLayoutResult;
-import massive.text.internal.TextPartStringLayoutResult;
 import massive.text.lang.LangRules;
-import openfl.errors.Error;
+import starling.textures.TextureSmoothing;
 
 /**
  * ...
@@ -38,11 +35,11 @@ class MassiveText
 	public static var CLOSE_PARAMS:String = "}!";
 	public static var OPEN_PARAMS:String = "!{";
 	
-	public static var animations(default, null):AnimationCollection = new AnimationCollection();
 	public static var defaultFont:MassiveFont;
 	public static var defaultLangRules(get, set):LangRules;
-	public static var defaultTextFormat(get, set):TextFormat;// = new TextFormat();
-	public static var defaultTextOptions(get, set):TextOptions;// = new TextOptions();
+	public static var defaultTextFormat(get, set):TextFormat;
+	public static var defaultTextOptions(get, set):TextOptions;
+	public static var defaultTextureSmoothing:String = TextureSmoothing.BILINEAR;
 	public static var frames(default, null):FrameCollection = new FrameCollection();
 	
 	private static var _defaultLangRules:LangRules;
@@ -126,9 +123,23 @@ class MassiveText
 		_fonts.remove(font.name);
 	}
 	
-	public static function parseText(txt:String, text:Text = null):Text
+	public static function parseText(txt:String, text:Text = null, insertPauses:Bool = false, langRules:LangRules = null):Text
 	{
 		if (text == null) text = Text.fromPool();
+		
+		var pauseMap:Map<Int, Float> = null;
+		if (insertPauses)
+		{
+			if (langRules == null) langRules = defaultLangRules;
+			if (langRules == null)
+			{
+				insertPauses = false;
+			}
+			else
+			{
+				pauseMap = langRules.pauseMap;
+			}
+		}
 		
 		var currIndex:Int = 0;
 		var openIndex:Int;
@@ -139,6 +150,8 @@ class MassiveText
 		var part:TextPart;
 		var clipPart:TextPartClip;
 		var imgPart:TextPartImg;
+		var pausePart:TextPartPause;
+		var pause:Pause;
 		var strPart:TextPartString = null;
 		var numChars:Int = txt.length;
 		var nodeData:Array<Dynamic>;
@@ -165,8 +178,33 @@ class MassiveText
 								strPart = TextPartString.fromPool();
 								text.addPart(strPart);
 							}
-							strPart.text = txt.substring(currIndex, openIndex);
+							if (insertPauses)
+							{
+								parseForPauses(txt.substring(currIndex, openIndex), strPart, text, pauseMap);
+							}
+							else
+							{
+								strPart.text = txt.substring(currIndex, openIndex);
+							}
 							strPart = null;
+						}
+						
+						pausePart = null;
+						if (json.pauseIn != null)
+						{
+							pausePart = TextPartPause.fromPool();
+							pause = Pause.fromPool("pause");
+							pause.duration = json.pauseIn;
+							pausePart.animationIn.add(pause);
+							text.addPart(pausePart);
+						}
+						if (json.pauseOut != null)
+						{
+							if (pausePart == null) pausePart = TextPartPause.fromPool();
+							pause = Pause.fromPool("pause");
+							pause.duration = json.pauseOut;
+							pausePart.animationOut.add(pause);
+							text.addPart(pausePart);
 						}
 						
 						part = null;
@@ -212,10 +250,17 @@ class MassiveText
 							text.addPart(strPart);
 						}
 						
+						if (json.defaultAnim != null) part.useDefaultAnimation = true;
+						if (json.defaultAnimIn != null) part.useDefaultAnimationIn = true;
+						if (json.defaultAnimOut != null) part.useDefaultAnimationOut = true;
+						if (json.defaultFormat != null) part.useDefaultFormat = true;
 						if (json.format != null) part.formatData = json.format;
 						if (json.anim != null) part.animationData = json.anim;
+						if (json.animParams != null) part.animationParams = json.animParams;
 						if (json.animIn != null) part.animationInData = json.animIn;
+						if (json.animInParams != null) part.animationInParams = json.animInParams;
 						if (json.animOut != null) part.animationOutData = json.animOut;
+						if (json.animOutParams != null) part.animationOutParams = json.animOutParams;
 						
 						currIndex = closeIndex + CLOSE_PARAMS.length;
 						if (currIndex == numChars) break;
@@ -229,7 +274,14 @@ class MassiveText
 								strPart = TextPartString.fromPool();
 								text.addPart(strPart);
 							}
-							strPart.text = txt.substring(currIndex, nextIndex);
+							if (insertPauses)
+							{
+								parseForPauses(txt.substring(currIndex, nextIndex), strPart, text, pauseMap);
+							}
+							else
+							{
+								strPart.text = txt.substring(currIndex, nextIndex);
+							}
 							strPart = null;
 							currIndex = nextIndex;
 						}
@@ -240,7 +292,14 @@ class MassiveText
 								strPart = TextPartString.fromPool();
 								text.addPart(strPart);
 							}
-							strPart.text = txt.substring(currIndex, numChars);
+							if (insertPauses)
+							{
+								parseForPauses(txt.substring(currIndex, numChars), strPart, text, pauseMap);
+							}
+							else
+							{
+								strPart.text = txt.substring(currIndex, numChars);
+							}
 							break;
 						}
 					}
@@ -252,7 +311,14 @@ class MassiveText
 						strPart = TextPartString.fromPool();
 						text.addPart(strPart);
 					}
-					strPart.text = txt.substring(currIndex, numChars);
+					if (insertPauses)
+					{
+						parseForPauses(txt.substring(currIndex, numChars), strPart, text, pauseMap);
+					}
+					else
+					{
+						strPart.text = txt.substring(currIndex, numChars);
+					}
 					break;
 				}
 			}
@@ -263,7 +329,14 @@ class MassiveText
 					strPart = TextPartString.fromPool();
 					text.addPart(strPart);
 				}
-				strPart.text = txt.substring(currIndex, numChars);
+				if (insertPauses)
+				{
+					parseForPauses(txt.substring(currIndex, numChars), strPart, text, pauseMap);
+				}
+				else
+				{
+					strPart.text = txt.substring(currIndex, numChars);
+				}
 				break;
 			}
 		}
@@ -271,9 +344,23 @@ class MassiveText
 		return text;
 	}
 	
-	public static function parseTextSafe(txt:String, text:Text = null):Text
+	public static function parseTextSafe(txt:String, text:Text = null, insertPauses:Bool = false, langRules:LangRules = null):Text
 	{
 		if (text == null) text = Text.fromPool();
+		
+		var pauseMap:Map<Int, Float> = null;
+		if (insertPauses)
+		{
+			if (langRules == null) langRules = defaultLangRules;
+			if (langRules == null)
+			{
+				insertPauses = false;
+			}
+			else
+			{
+				pauseMap = langRules.pauseMap;
+			}
+		}
 		
 		var currIndex:Int = 0;
 		var openIndex:Int;
@@ -284,6 +371,8 @@ class MassiveText
 		var part:TextPart;
 		var clipPart:TextPartClip;
 		var imgPart:TextPartImg;
+		var pausePart:TextPartPause;
+		var pause:Pause;
 		var strPart:TextPartString = null;
 		var numChars:Int = txt.length;
 		var nodeData:Array<Dynamic>;
@@ -320,8 +409,33 @@ class MassiveText
 									strPart = TextPartString.fromPool();
 									text.addPart(strPart);
 								}
-								strPart.text = txt.substring(currIndex, openIndex);
+								if (insertPauses)
+								{
+									parseForPauses(txt.substring(currIndex, openIndex), strPart, text, pauseMap);
+								}
+								else
+								{
+									strPart.text = txt.substring(currIndex, openIndex);
+								}
 								strPart = null;
+							}
+							
+							pausePart = null;
+							if (json.pauseIn != null)
+							{
+								pausePart = TextPartPause.fromPool();
+								pause = Pause.fromPool("pause");
+								pause.duration = json.pauseIn;
+								pausePart.animationIn.add(pause);
+								text.addPart(pausePart);
+							}
+							if (json.pauseOut != null)
+							{
+								if (pausePart == null) pausePart = TextPartPause.fromPool();
+								pause = Pause.fromPool("pause");
+								pause.duration = json.pauseOut;
+								pausePart.animationOut.add(pause);
+								text.addPart(pausePart);
 							}
 							
 							part = null;
@@ -367,10 +481,17 @@ class MassiveText
 								text.addPart(strPart);
 							}
 							
+							if (json.defaultAnim != null) part.useDefaultAnimation = true;
+							if (json.defaultAnimIn != null) part.useDefaultAnimationIn = true;
+							if (json.defaultAnimOut != null) part.useDefaultAnimationOut = true;
+							if (json.defaultFormat != null) part.useDefaultFormat = true;
 							if (json.format != null) part.formatData = json.format;
 							if (json.anim != null) part.animationData = json.anim;
+							if (json.animParams != null) part.animationParams = json.animParams;
 							if (json.animIn != null) part.animationInData = json.animIn;
+							if (json.animInParams != null) part.animationInParams = json.animInParams;
 							if (json.animOut != null) part.animationOutData = json.animOut;
+							if (json.animOutParams != null) part.animationOutParams = json.animOutParams;
 						}
 						else
 						{
@@ -394,7 +515,14 @@ class MassiveText
 								strPart = TextPartString.fromPool();
 								text.addPart(strPart);
 							}
-							strPart.text = txt.substring(currIndex, nextIndex);
+							if (insertPauses)
+							{
+								parseForPauses(txt.substring(currIndex, nextIndex), strPart, text, pauseMap);
+							}
+							else
+							{
+								strPart.text = txt.substring(currIndex, nextIndex);
+							}
 							strPart = null;
 							currIndex = nextIndex;
 						}
@@ -405,7 +533,14 @@ class MassiveText
 								strPart = TextPartString.fromPool();
 								text.addPart(strPart);
 							}
-							strPart.text = txt.substring(currIndex, numChars);
+							if (insertPauses)
+							{
+								parseForPauses(txt.substring(currIndex, numChars), strPart, text, pauseMap);
+							}
+							else
+							{
+								strPart.text = txt.substring(currIndex, numChars);
+							}
 							break;
 						}
 					}
@@ -417,7 +552,14 @@ class MassiveText
 						strPart = TextPartString.fromPool();
 						text.addPart(strPart);
 					}
-					strPart.text = txt.substring(currIndex, numChars);
+					if (insertPauses)
+					{
+						parseForPauses(txt.substring(currIndex, numChars), strPart, text, pauseMap);
+					}
+					else
+					{
+						strPart.text = txt.substring(currIndex, numChars);
+					}
 					break;
 				}
 			}
@@ -434,6 +576,50 @@ class MassiveText
 		}
 		
 		return text;
+	}
+	
+	public static function parseForPauses(txt:String, strPart:TextPartString, text:Text, pauseMap:Map<Int, Float>):Void
+	{
+		var charID:Int;
+		var lastCharIndex:Int = 0;
+		var pausePart:TextPartPause;
+		var pause:Pause;
+		var charCount:Int = txt.length;
+		for (i in 0...charCount)
+		{
+			charID = txt.charCodeAt(i);
+			if (pauseMap.exists(charID))
+			{
+				if (i < charCount - 1 && pauseMap.exists(txt.charCodeAt(i + 1))) continue;
+				
+				if (strPart == null)
+				{
+					strPart = TextPartString.fromPool();
+					text.addPart(strPart);
+				}
+				
+				strPart.text = txt.substring(lastCharIndex, i+1);
+				strPart = null;
+				
+				pausePart = TextPartPause.fromPool();
+				pause = Pause.fromPool("pause");
+				pause.duration = pauseMap.get(charID);
+				pausePart.animationIn.add(pause);
+				text.addPart(pausePart);
+				
+				lastCharIndex = i+1;
+			}
+		}
+		
+		if (lastCharIndex != charCount)
+		{
+			if (strPart == null)
+			{
+				strPart = TextPartString.fromPool();
+				text.addPart(strPart);
+			}
+			strPart.text = txt.substring(lastCharIndex, charCount);
+		}
 	}
 	
 	private static function setFormat(format:TextFormat):Void
@@ -955,6 +1141,7 @@ class MassiveText
 			
 			if (_partIndex + 1 == _numParts) break;
 			nextPart();
+			if (_partIndex == _numParts) break;
 		}
 		
 		var numLines:Int = _lines.length;
@@ -1075,41 +1262,47 @@ class MassiveText
 			_totalChars += _numChars;
 		}
 		
-		setPart(_text.parts[++_partIndex]);
-		_i = 0;
-		
-		if (_textResult.numParts > _partIndex)
+		while (true)
 		{
-			_partResult = _textResult.getPartAt(_partIndex);
-		}
-		else
-		{
-			if (_isText)
+			if (++_partIndex == _numParts) return;
+			
+			if (!_text.parts[_partIndex].isPause) setPart(_text.parts[_partIndex]);
+			
+			if (_textResult.numParts > _partIndex)
 			{
-				_partResult = TextPartStringLayoutResult.fromPool(_strPart, _fontStyle);
-			}
-			else if (_isImg)
-			{
-				_partResult = TextPartImgLayoutResult.fromPool();
+				_partResult = _textResult.getPartAt(_partIndex);
 			}
 			else
 			{
-				_partResult = TextPartClipLayoutResult.fromPool();
+				_partResult = _text.parts[_partIndex].getResult(_fontStyle);
+				_textResult.addPart(_partResult);
 			}
-			_textResult.addPart(_partResult);
+			
+			if (!_text.parts[_partIndex].isPause) break;
 		}
+		
+		_i = 0;
 		
 		nextLinePart();
 	}
 	
 	private static function previousPart():Void
 	{
-		setPart(_text.parts[--_partIndex]);
-		
-		_partResult = _textResult.getPartAt(_partIndex);
-		
-		_totalChars -= _numChars;
-		_i = _numChars - 1;
+		while (true)
+		{
+			if (--_partIndex == -1) return;
+			
+			if (!_text.parts[_partIndex].isPause)
+			{
+				setPart(_text.parts[_partIndex]);
+				
+				_partResult = _textResult.getPartAt(_partIndex);
+				
+				_totalChars -= _numChars;
+				_i = _numChars - 1;
+				break;
+			}
+		}
 	}
 	
 	private static function setPart(part:TextPart):Void
