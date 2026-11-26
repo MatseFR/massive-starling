@@ -41,6 +41,7 @@ class MassiveText
 	public static var defaultTextOptions(get, set):TextOptions;
 	public static var defaultTextureSmoothing:String = TextureSmoothing.BILINEAR;
 	public static var frames(default, null):FrameCollection = new FrameCollection();
+	public static var textSpeed(get, set):Float;
 	
 	private static var _defaultLangRules:LangRules;
 	private static function get_defaultLangRules():LangRules { return _defaultLangRules; }
@@ -85,6 +86,15 @@ class MassiveText
 			_defaultTextOptions.copyFrom(value);
 		}
 		return _defaultTextOptions;
+	}
+	
+	private static var _textSpeed:Float = 1.0;
+	private static inline function get_textSpeed():Float { return _textSpeed; }
+	private static inline function set_textSpeed(value:Float):Float
+	{
+		if (_textSpeed == value) return value;
+		_textSpeed = value;
+		return _textSpeed;
 	}
 	
 	private static var _fonts:Map<String, MassiveFont> = new Map<String, MassiveFont>();
@@ -570,7 +580,14 @@ class MassiveText
 					strPart = TextPartString.fromPool();
 					text.addPart(strPart);
 				}
-				strPart.text = txt.substring(currIndex, numChars);
+				if (insertPauses)
+				{
+					parseForPauses(txt.substring(currIndex, numChars), strPart, text, pauseMap);
+				}
+				else
+				{
+					strPart.text = txt.substring(currIndex, numChars);
+				}
 				break;
 			}
 		}
