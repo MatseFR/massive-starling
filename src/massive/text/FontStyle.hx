@@ -4,7 +4,6 @@ import openfl.errors.ArgumentError;
 import openfl.geom.Rectangle;
 import starling.text.MiniBitmapFont;
 import starling.textures.Texture;
-import starling.textures.TextureSmoothing;
 import starling.utils.Align;
 
 /**
@@ -29,8 +28,10 @@ class FontStyle
 	public var texture(default, null):Texture;
 	public var textureSmoothing:String;
 
-	public function new(name:String, texture:Texture = null, fontData:Dynamic = null, hAlign:String = Align.CENTER, vAlign:String = Align.CENTER, textureSmoothing:String = TextureSmoothing.NONE, adjustIfOutline:Bool = true) 
+	public function new(name:String, texture:Texture = null, fontData:Dynamic = null, hAlign:String = Align.CENTER, vAlign:String = Align.CENTER, textureSmoothing:String = null, adjustIfOutline:Bool = true) 
 	{
+		if (textureSmoothing == null) textureSmoothing = MassiveText.defaultTextureSmoothing;
+		
 		this.name = name;
 		
 		// if no texture is passed in, we create the minimal, embedded font
@@ -134,6 +135,7 @@ class FontStyle
 	
 	private function parseFontXml(fontXml:Xml, hAlign:String, vAlign:String, adjustIfOutline:Bool):Void
 	{
+		var alignPivot:Bool = hAlign != Align.LEFT || vAlign != Align.TOP;
 		var scale:Float = this.texture.scale;
 		var frameRect:Rectangle = this.texture.frame;
 		var frameX:Float = frameRect != null ? frameRect.x : 0.0;
@@ -204,6 +206,7 @@ class FontStyle
 				var height:Float = Std.parseFloat(charElement.get("height")) / scale;
 				
 				var frame:Frame = Frame.fromPool(this.texture.root, x, y, width, height, false);
+				if (alignPivot) frame.alignPivot(hAlign, vAlign);
 				var glyph:Glyph = new Glyph(id, frame, xOffset, yOffset, xAdvance);
 				addGlyph(id, glyph);
 			}
