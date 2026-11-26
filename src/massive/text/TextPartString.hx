@@ -2,6 +2,8 @@ package massive.text;
 import massive.text.internal.LinePart;
 import massive.text.internal.LinePartString;
 import massive.text.internal.TextPart;
+import massive.text.internal.TextPartLayoutResult;
+import massive.text.internal.TextPartStringLayoutResult;
 
 /**
  * ...
@@ -43,6 +45,11 @@ class TextPartString extends TextPart
 	public function getLinePart(style:FontStyle, fontScale:Float):LinePart
 	{
 		return LinePartString.fromPool(style, fontScale);
+	}
+	
+	public function getResult(style:FontStyle):TextPartLayoutResult
+	{
+		return setResultAnimations(TextPartStringLayoutResult.fromPool(this, style));
 	}
 	
 }

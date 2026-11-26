@@ -5,6 +5,8 @@ import massive.text.internal.ImgConfig;
 import massive.text.internal.LinePart;
 import massive.text.internal.LinePartImg;
 import massive.text.internal.TextPart;
+import massive.text.internal.TextPartImgLayoutResult;
+import massive.text.internal.TextPartLayoutResult;
 
 /**
  * ...
@@ -50,6 +52,11 @@ class TextPartImg extends TextPart
 	public function getLinePart(style:FontStyle, fontScale:Float):LinePart
 	{
 		return LinePartImg.fromPool();
+	}
+	
+	public function getResult(style:FontStyle):TextPartLayoutResult
+	{
+		return setResultAnimations(TextPartImgLayoutResult.fromPool());
 	}
 	
 }

@@ -1,10 +1,11 @@
 package massive.text;
 
-import massive.animation.Animation;
 import massive.text.internal.ClipConfig;
 import massive.text.internal.LinePart;
 import massive.text.internal.LinePartClip;
 import massive.text.internal.TextPart;
+import massive.text.internal.TextPartClipLayoutResult;
+import massive.text.internal.TextPartLayoutResult;
 
 /**
  * ...
@@ -50,6 +51,11 @@ class TextPartClip extends TextPart
 	public function getLinePart(style:FontStyle, fontScale:Float):LinePart
 	{
 		return LinePartClip.fromPool();
+	}
+	
+	public function getResult(style:FontStyle):TextPartLayoutResult
+	{
+		return setResultAnimations(TextPartClipLayoutResult.fromPool());
 	}
 	
 }
