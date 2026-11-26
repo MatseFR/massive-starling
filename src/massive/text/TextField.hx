@@ -4,16 +4,19 @@ import lime.utils.Float32Array;
 #end
 import massive.animation.Animator;
 import massive.core.Massive;
+import massive.core.validation.IValidating;
 import massive.display.Clip;
 import massive.display.Img;
 import massive.display.MassiveDisplay;
 import massive.display.base.ContainerBase;
 import massive.display.render.RenderData;
+import massive.event.MassiveEventType;
+import massive.animation.group.GroupAnimationInOutSet;
+import massive.animation.group.GroupAnimationRepeatSet;
 import massive.text.internal.ElementLocation;
 import massive.text.internal.TextLayoutResult;
 import massive.text.lang.LangRules;
 import massive.util.MathUtils;
-import massive.core.validation.IValidating;
 import openfl.Vector;
 import openfl.geom.Rectangle;
 import openfl.utils.ByteArray;
@@ -35,7 +38,12 @@ class TextField extends ContainerBase implements IValidating
 		return new TextField();
 	}
 	
+	public var animationDefault(get, set):GroupAnimationRepeatSet;
+	public var animationEnabled(get, set):Bool;
+	public var animationInDefault(get, set):GroupAnimationInOutSet;
+	public var animationOutDefault(get, set):GroupAnimationInOutSet;
 	public var animator(get, set):Animator;
+	public var autoPauseAnimationIn:Bool;
 	public var display(get, set):MassiveDisplay;
 	public var format(get, set):TextFormat;
 	public var height(get, set):Float;
@@ -47,6 +55,49 @@ class TextField extends ContainerBase implements IValidating
 	public var textDataSafeMode:Bool;
 	public var textObject(get, set):Text;
 	public var width(get, set):Float;
+	
+	private var _animationDefault:GroupAnimationRepeatSet;
+	private function get_animationDefault():GroupAnimationRepeatSet { return this._animationDefault; }
+	private function set_animationDefault(value:GroupAnimationRepeatSet):GroupAnimationRepeatSet
+	{
+		return this._animationDefault = value;
+	}
+	
+	private var _animationEnabled:Bool = true;
+	private function get_animationEnabled():Bool { return this._animationEnabled; }
+	private function set_animationEnabled(value:Bool):Bool
+	{
+		if (this._animationEnabled == value) return value;
+		
+		if (this._textResult != null)
+		{
+			if (value)
+			{
+				this._textResult.playAnimation(this._animator);
+			}
+			else
+			{
+				this._textResult.skipAnimationIn();
+				this._textResult.skipAnimation();
+			}
+		}
+		
+		return this._animationEnabled = value;
+	}
+	
+	private var _animationInDefault:GroupAnimationInOutSet;
+	private function get_animationInDefault():GroupAnimationInOutSet { return this._animationInDefault; }
+	private function set_animationInDefault(value:GroupAnimationInOutSet):GroupAnimationInOutSet
+	{
+		return this._animationInDefault = value;
+	}
+	
+	private var _animationOutDefault:GroupAnimationInOutSet;
+	private function get_animationOutDefault():GroupAnimationInOutSet { return this._animationOutDefault; }
+	private function set_animationOutDefault(value:GroupAnimationInOutSet):GroupAnimationInOutSet
+	{
+		return this._animationOutDefault = value;
+	}
 	
 	private var _animator:Animator;
 	private function get_animator():Animator { return this._animator; }
@@ -133,13 +184,22 @@ class TextField extends ContainerBase implements IValidating
 	private function get_text():String { return this._text; }
 	private function set_text(value:String):String
 	{
-		clearText();
+		clearTextObject();
+		this._textData = null;
 		if (value != null)
 		{
 			createTextObject();
 			var part:TextPartString = TextPartString.fromPool();
-			part.text = value;
 			this._textObject.addPart(part);
+			if (this.autoPauseAnimationIn && this._animationInDefault != null && (this._langRules != null || MassiveText.defaultLangRules != null))
+			{
+				var pauseMap:Map<Int, Float> = this._langRules != null ? this._langRules.pauseMap : MassiveText.defaultLangRules.pauseMap;
+				MassiveText.parseForPauses(value, part, this._textObject, pauseMap);
+			}
+			else
+			{
+				part.text = value;
+			}
 			this.requiresRecomposition = true;
 		}
 		return this._text = value;
@@ -149,17 +209,18 @@ class TextField extends ContainerBase implements IValidating
 	private function get_textData():String { return this._textData; }
 	private function set_textData(value:String):String
 	{
-		clearText();
+		clearTextObject();
+		this._text = null;
 		if (value != null)
 		{
 			createTextObject();
 			if (this.textDataSafeMode)
 			{
-				MassiveText.parseTextSafe(value, this._textObject);
+				MassiveText.parseTextSafe(value, this._textObject, this.autoPauseAnimationIn, this._langRules);
 			}
 			else
 			{
-				MassiveText.parseText(value, this._textObject);
+				MassiveText.parseText(value, this._textObject, this.autoPauseAnimationIn, this._langRules);
 			}
 			this.requiresRecomposition = true;
 		}
@@ -171,7 +232,8 @@ class TextField extends ContainerBase implements IValidating
 	private function set_textObject(value:Text):Text
 	{
 		if (this._textObject == value) return value;
-		clearText();
+		
+		clearTextObject();
 		if (value != null)
 		{
 			this._isTextObjectExternal = true;
@@ -196,14 +258,29 @@ class TextField extends ContainerBase implements IValidating
 	private function set_requiresRecomposition(value:Bool):Bool
 	{
 		if (this._requiresRecomposition) return value;
+		
 		if (value)
 		{
-			Massive.validationQueue.add(this);
+			//if (this._animationEnabled && this._animator != null && this._textResult != null && this._textResult.hasAnimationOut)
+			if (this._playAnimationOut)
+			{
+				this._playAnimationOut = false;
+				if (!this._textResult.isAnimationOutRunning)
+				{
+					this._textResult.addEventListener(MassiveEventType.ANIMATION_OUT_COMPLETE, onAnimationOutComplete);
+					this._textResult.playAnimationOut(this._animator);
+				}
+			}
+			else
+			{
+				Massive.validationQueue.add(this);
+			}
 		}
-		else
+		else if (isOnValidationQueue)
 		{
 			Massive.validationQueue.remove(this);
 		}
+		
 		return this._requiresRecomposition = value;
 	}
 	
@@ -224,11 +301,14 @@ class TextField extends ContainerBase implements IValidating
 	private var _lastDisplay:MassiveDisplay;
 	private var _isTextObjectExternal:Bool;
 	private var _requiresBounds:Bool;
-	//private var _requiresRecomposition:Bool;
 	
 	private var _isAutoSize:Bool;
 	private var _isHorizontalAutoSize:Bool;
 	private var _isVerticalAutoSize:Bool;
+	
+	private var _textResult:TextLayoutResult;
+	private var _isAnimationInPlayed:Bool;
+	private var _playAnimationOut:Bool;
 
 	public function new(text:String = null, format:TextFormat = null, options:TextOptions = null, width:Float = 0.0, height:Float = 0.0) 
 	{
@@ -246,7 +326,9 @@ class TextField extends ContainerBase implements IValidating
 	override public function clear():Void
 	{
 		clearText();
+		this._animationEnabled = true;
 		this.animator = null;
+		this.autoPauseAnimationIn = false;
 		this._format.clear();
 		this._options.clear();
 		if (this.isOnValidationQueue) Massive.validationQueue.remove(this);
@@ -311,8 +393,21 @@ class TextField extends ContainerBase implements IValidating
 		this._text = null;
 		this._textData = null;
 		
+		clearTextObject();
+		clearTextResult();
+	}
+	
+	private function createTextObject():Void
+	{
+		this._textObject = Text.fromPool(null, this._options);
+	}
+	
+	private function clearTextObject():Void
+	{
 		if (this._textObject == null) return;
 		
+		this._isAnimationInPlayed = false;
+		this._playAnimationOut = this._animationEnabled && this._animator != null && this._textResult != null && this._textResult.hasAnimationOut;
 		if (this._isTextObjectExternal)
 		{
 			this._isTextObjectExternal = false;
@@ -324,16 +419,31 @@ class TextField extends ContainerBase implements IValidating
 		this._textObject = null;
 	}
 	
-	private function createTextObject():Void
+	private function clearTextResult():Void
 	{
-		this._textObject = Text.fromPool(this._format, this._options);
+		if (this._textResult == null) return;
+		
+		this._textResult.removeEventListener(MassiveEventType.ANIMATION_OUT_COMPLETE, onAnimationOutComplete);
+		this._textResult.pool();
+		this._textResult = null;
+		
+		#if debug
+		if (this._animator.numAnimatables != 0)
+		{
+			trace("this._animator.numAnimatables != 0");
+		}
+		#end
+	}
+	
+	private function onAnimationOutComplete(evt:Event):Void
+	{
+		validate();
 	}
 	
 	private function onFormatChange(evt:Event):Void
 	{
 		if (this._textObject != null)
 		{
-			this._textObject.format = this._format;
 			this.requiresRecomposition = true;
 		}
 	}
@@ -369,6 +479,7 @@ class TextField extends ContainerBase implements IValidating
 	
 	public function validate():Void
 	{
+		if (this._textObject != null) this._textObject.setDefaults(this._format, this._animationEnabled, this._animationInDefault, this._animationOutDefault, this._animationDefault);
 		recompose(this._display);
 	}
 	
@@ -410,15 +521,35 @@ class TextField extends ContainerBase implements IValidating
 		this._datas.resize(0);
 		#end
 		
+		clearTextResult();
+		
 		if (this._textObject != null)
 		{
 			var w:Float = this._isHorizontalAutoSize ? 1000000 : this._width;
-			var h:Float = this._isVerticalAutoSize ? 10000000 : this._height;
+			var h:Float = this._isVerticalAutoSize ? 1000000 : this._height;
 			
-			var result:TextLayoutResult = MassiveText.processText(w, h, this._textObject, this._langRules);
-			result.getImages(display, this._datas, this._images, this._clips, this._addedTextures);
+			this._textResult = MassiveText.processText(w, h, this._textObject, this._langRules);
+			this._textResult.getImages(display, this._datas, this._images, this._clips, this._addedTextures, true);// , this._animationEnabled);
 			ElementLocation.rechargePool();
-			result.pool();
+			
+			if (this._animationEnabled && this._animator != null)
+			{
+				if (!this._isAnimationInPlayed)
+				{
+					this._isAnimationInPlayed = true;
+					this._textResult.playAnimationIn(this._animator);
+				}
+				else
+				{
+					this._textResult.skipAnimationIn();
+					this._textResult.playAnimation(this._animator);
+				}
+			}
+			else
+			{
+				this._textResult.skipAnimationIn();
+				this._textResult.skipAnimation();
+			}
 			
 			this._lastDisplay = display;
 		}
