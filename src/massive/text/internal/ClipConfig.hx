@@ -1,5 +1,6 @@
 package massive.text.internal;
 import massive.animation.Animation;
+import massive.animation.MassiveAnimation;
 import massive.display.Clip;
 
 /**
@@ -44,7 +45,7 @@ class ClipConfig extends GraphicConfig
 	
 	override public function fromJson(json:Dynamic):Void 
 	{
-		if (json.animation != null) this.animation = MassiveText.animations.get(json.animation);
+		if (json.animation != null) this.animation = MassiveAnimation.animations.get(json.animation);
 		
 		super.fromJson(json);
 	}
@@ -54,6 +55,7 @@ class ClipConfig extends GraphicConfig
 		if (clip == null) clip = Clip.fromPool();
 		
 		clip.play(this.animation);
+		clip.animate = false;
 		
 		clip.scale = this.scale;
 		
