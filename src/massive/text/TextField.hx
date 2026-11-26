@@ -54,6 +54,7 @@ class TextField extends ContainerBase implements IValidating
 	public var textData(get, set):String;
 	public var textDataSafeMode:Bool;
 	public var textObject(get, set):Text;
+	public var textSpeed(get, set):Float;
 	public var width(get, set):Float;
 	
 	private var _animationDefault:GroupAnimationRepeatSet;
@@ -242,6 +243,20 @@ class TextField extends ContainerBase implements IValidating
 		return this._textObject = value;
 	}
 	
+	private var _textSpeed:Float = 1.0;
+	private function get_textSpeed():Float { return this._textSpeed; }
+	private function set_textSpeed(value:Float):Float
+	{
+		if (this._textSpeed == value) return value;
+		
+		if (this._textResult != null)
+		{
+			this._textResult.textSpeed = value * MassiveText.textSpeed;
+		}
+		
+		return this._textSpeed = value;
+	}
+	
 	private var _width:Float;
 	private function get_width():Float { return this._width; }
 	private function set_width(value:Float):Float
@@ -261,12 +276,12 @@ class TextField extends ContainerBase implements IValidating
 		
 		if (value)
 		{
-			//if (this._animationEnabled && this._animator != null && this._textResult != null && this._textResult.hasAnimationOut)
 			if (this._playAnimationOut)
 			{
 				this._playAnimationOut = false;
 				if (!this._textResult.isAnimationOutRunning)
 				{
+					if (this._textResult.isAnimationInRunning) this._textResult.stopAnimationIn();
 					this._textResult.addEventListener(MassiveEventType.ANIMATION_OUT_COMPLETE, onAnimationOutComplete);
 					this._textResult.playAnimationOut(this._animator);
 				}
@@ -529,6 +544,7 @@ class TextField extends ContainerBase implements IValidating
 			var h:Float = this._isVerticalAutoSize ? 1000000 : this._height;
 			
 			this._textResult = MassiveText.processText(w, h, this._textObject, this._langRules);
+			this._textResult.textSpeed = this._textSpeed * MassiveText.textSpeed;
 			this._textResult.getImages(display, this._datas, this._images, this._clips, this._addedTextures, true);// , this._animationEnabled);
 			ElementLocation.rechargePool();
 			
