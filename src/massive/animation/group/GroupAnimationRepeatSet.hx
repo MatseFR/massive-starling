@@ -22,8 +22,12 @@ class GroupAnimationRepeatSet extends EventDispatcher implements IAnimatable
 		return _POOL.length != 0 ? _POOL.pop() : new GroupAnimationRepeatSet();
 	}
 	
+	public var hasAnimation(get, never):Bool;
 	public var numAnimations(get, never):Int;
 	public var owner:Dynamic;
+	public var timeScale:Float = 1.0;
+	
+	private function get_hasAnimation():Bool { return this._animations.length != 0; }
 	
 	private function get_numAnimations():Int { return this._animations.length; }
 	
@@ -40,6 +44,7 @@ class GroupAnimationRepeatSet extends EventDispatcher implements IAnimatable
 	public function clear():Void
 	{
 		this.owner = null;
+		this.timeScale = 1.0;
 		
 		for (i in 0...this._animations.length)
 		{
@@ -96,6 +101,7 @@ class GroupAnimationRepeatSet extends EventDispatcher implements IAnimatable
 	
 	public function advanceTime(time:Float):Void
 	{
+		time *= this.timeScale;
 		for (i in 0...this._animations.length)
 		{
 			this._animations[i].advanceTime(time);

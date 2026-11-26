@@ -29,6 +29,7 @@ class GroupAnimationInOutSet extends EventDispatcher implements IAnimatable
 	public var isContinuous:Bool = true;
 	public var numAnimations(get, never):Int;
 	public var owner:Dynamic;
+	public var timeScale:Float = 1.0;
 	
 	private function get_hasAnimation():Bool { return this._animations.length != 0; }
 	
@@ -50,6 +51,7 @@ class GroupAnimationInOutSet extends EventDispatcher implements IAnimatable
 	{
 		this.isContinuous = true;
 		this.owner = null;
+		this.timeScale = 1.0;
 		
 		for (i in 0...this._animations.length)
 		{
@@ -140,6 +142,7 @@ class GroupAnimationInOutSet extends EventDispatcher implements IAnimatable
 	
 	public function advanceTime(time:Float):Void
 	{
+		time *= this.timeScale;
 		for (i in 0...this._animations.length)
 		{
 			if (!this._animations[i].isComplete) this._animations[i].advanceTime(time);

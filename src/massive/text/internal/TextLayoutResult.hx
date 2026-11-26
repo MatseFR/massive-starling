@@ -39,6 +39,7 @@ class TextLayoutResult extends EventDispatcher
 	public var isAnimationRunning(default, null):Bool;
 	public var numParts(get, never):Int;
 	public var parts(default, null):Array<TextPartLayoutResult> = new Array<TextPartLayoutResult>();
+	public var textSpeed(get, set):Float;
 	
 	private function get_hasAnimation():Bool { return this._animParts.length != 0; }
 	
@@ -47,6 +48,20 @@ class TextLayoutResult extends EventDispatcher
 	private function get_hasAnimationOut():Bool { return this._animOutParts.length != 0; }
 	
 	private inline function get_numParts():Int { return this.parts.length; }
+	
+	private var _textSpeed:Float = 1.0;
+	private function get_textSpeed():Float { return this._textSpeed; }
+	private function set_textSpeed(value:Float):Float
+	{
+		if (this._textSpeed == value) return value;
+		
+		for (i in 0...this.parts.length)
+		{
+			this.parts[i].textSpeed = value;
+		}
+		
+		return this._textSpeed = value;
+	}
 	
 	private var _animParts:Array<TextPartLayoutResult> = new Array<TextPartLayoutResult>();
 	private var _animInParts:Array<TextPartLayoutResult> = new Array<TextPartLayoutResult>();
@@ -80,6 +95,7 @@ class TextLayoutResult extends EventDispatcher
 		this.isAnimationRunning = false;
 		
 		this._animator = null;
+		this._textSpeed = 1.0;
 		
 		for (i in 0...this.parts.length)
 		{
