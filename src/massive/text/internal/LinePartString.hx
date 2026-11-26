@@ -64,14 +64,14 @@ class LinePartString extends LinePart
 	
 	public function adjust(finalLineHeight:Float, finalTextHeight:Float, finalBaseline:Float, yOffset:Float):Void
 	{
-		var lineHeightDiff:Float = Math.ffloor((finalLineHeight - finalTextHeight) / 2);
+		var lineHeightDiff:Float = (finalLineHeight - finalTextHeight) / 2.0;
 		var baselineDiff:Float = finalBaseline - this.baseline;
 		var location:ElementLocation;
 		
 		for (i in 0...this.elementLocations.length)
 		{
 			location = this.elementLocations[i];
-			location.y = location.yOffset + yOffset + lineHeightDiff + baselineDiff;
+			location.y = Math.ffloor(location.yOffset + yOffset + lineHeightDiff + baselineDiff);
 		}
 	}
 	
