@@ -8,13 +8,28 @@ import massive.text.internal.ElementLocation;
  */
 abstract class LangRules 
 {
-
+	public var pauseMap:Map<Int, Float> = new Map<Int, Float>();
+	
 	public function new() 
 	{
 		
 	}
 	
-	abstract public function dispose():Void;
+	public function dispose():Void
+	{
+		this.pauseMap.clear();
+		this.pauseMap = null;
+	}
+	
+	public function addPauseForChar(char:String, pauseDuration:Float):Void
+	{
+		this.pauseMap.set(char.charCodeAt(0), pauseDuration);
+	}
+	
+	public function addPauseForCharID(charID:Int, pauseDuration:Float):Void
+	{
+		this.pauseMap.set(charID, pauseDuration);
+	}
 	
 	abstract public function applyToFont(font:MassiveFont):Void;
 	
