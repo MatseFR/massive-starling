@@ -1,7 +1,5 @@
 package massive.display;
 
-import massive.core.Massive;
-import massive.core.validation.IValidating;
 import massive.data.MassiveConstants;
 import massive.display.Img;
 import massive.display.base.ContainerBase;
@@ -54,7 +52,7 @@ import openfl.Memory;
  * in order to display anything you need to add at least a layer to it, and then add data to that layer
  * @author Matse
  */
-class MassiveDisplay extends DisplayObject implements IAnimatable implements IValidating
+class MassiveDisplay extends DisplayObject implements IAnimatable
 {
 	static public function clearProgramCache():Void
 	{
@@ -230,10 +228,6 @@ class MassiveDisplay extends DisplayObject implements IAnimatable implements IVa
 	   How many 32bit values per vertex
 	**/
 	public var elementsPerVertex(get, never):Int;
-	/**
-	   
-	**/
-	public var isOnValidationQueue(default, null):Bool;
 	/**
 	   The Juggler instance that this MassiveDisplay instance will use if autoHandleJuggler is true.
 	   If null, MassiveDisplay.defaultJuggler will be used.
@@ -946,8 +940,6 @@ class MassiveDisplay extends DisplayObject implements IAnimatable implements IVa
 		this._textureIndexMap.clear();
 		this._textureIndexMap = null;
 		
-		if (this.isOnValidationQueue) Massive.validationQueue.remove(this);
-		
 		super.dispose();
 	}
 	
@@ -969,8 +961,6 @@ class MassiveDisplay extends DisplayObject implements IAnimatable implements IVa
 		this.renderOffsetX = this.renderOffsetY = 0.0;
 		this._textureRepeat = false;
 		this._textureSmoothing = defaultTextureSmoothing;
-		
-		if (this.isOnValidationQueue) Massive.validationQueue.remove(this);
 	}
 	
 	public function pool():Void
@@ -1041,7 +1031,6 @@ class MassiveDisplay extends DisplayObject implements IAnimatable implements IVa
 		else
 		{
 			_textureDirtyFlag = true;
-			Massive.validationQueue.add(this);
 		}
 		return this._textures.length - 1;
 	}
@@ -1069,7 +1058,6 @@ class MassiveDisplay extends DisplayObject implements IAnimatable implements IVa
 		else
 		{
 			_textureDirtyFlag = true;
-			Massive.validationQueue.add(this);
 		}
 	}
 	
@@ -1095,7 +1083,6 @@ class MassiveDisplay extends DisplayObject implements IAnimatable implements IVa
 		else
 		{
 			_textureDirtyFlag = true;
-			Massive.validationQueue.add(this);
 		}
 	}
 	
@@ -1121,7 +1108,6 @@ class MassiveDisplay extends DisplayObject implements IAnimatable implements IVa
 		else
 		{
 			_textureDirtyFlag = true;
-			Massive.validationQueue.add(this);
 		}
 	}
 	
@@ -1139,7 +1125,6 @@ class MassiveDisplay extends DisplayObject implements IAnimatable implements IVa
 		else
 		{
 			_textureDirtyFlag = true;
-			Massive.validationQueue.add(this);
 		}
 	}
 	
@@ -1199,7 +1184,6 @@ class MassiveDisplay extends DisplayObject implements IAnimatable implements IVa
 			else
 			{
 				_textureDirtyFlag = true;
-				Massive.validationQueue.add(this);
 			}
 		}
 	}
@@ -1218,7 +1202,6 @@ class MassiveDisplay extends DisplayObject implements IAnimatable implements IVa
 		else
 		{
 			_textureDirtyFlag = true;
-			Massive.validationQueue.add(this);
 		}
 	}
 	
@@ -1248,7 +1231,6 @@ class MassiveDisplay extends DisplayObject implements IAnimatable implements IVa
 		else
 		{
 			_textureDirtyFlag = true;
-			Massive.validationQueue.add(this);
 		}
 	}
 	
@@ -1269,7 +1251,6 @@ class MassiveDisplay extends DisplayObject implements IAnimatable implements IVa
 		else
 		{
 			_textureDirtyFlag = true;
-			Massive.validationQueue.add(this);
 		}
 	}
 	
@@ -1312,7 +1293,6 @@ class MassiveDisplay extends DisplayObject implements IAnimatable implements IVa
 		else
 		{
 			_textureDirtyFlag = true;
-			Massive.validationQueue.add(this);
 		}
 	}
 	
@@ -1324,11 +1304,6 @@ class MassiveDisplay extends DisplayObject implements IAnimatable implements IVa
 	public function setTextureSmoothingAt(index:Int, textureSmoothing:String):Void
 	{
 		this._textureSmoothings[index] = textureSmoothing;
-	}
-	
-	public function validate():Void
-	{
-		if (this._textureDirtyFlag) updateTextures();
 	}
 	
 	/**
@@ -2300,6 +2275,7 @@ class MassiveDisplay extends DisplayObject implements IAnimatable implements IVa
 	public function advanceTime(time:Float):Void
 	{
 		setRequiresRedraw();
+		if (this._textureDirtyFlag) updateTextures();
 	}
 	
 	/**
@@ -2308,6 +2284,8 @@ class MassiveDisplay extends DisplayObject implements IAnimatable implements IVa
 	**/
 	override public function render(painter:Painter):Void 
 	{
+		if (this._textureDirtyFlag) updateTextures();
+		
 		this._numLayers = this._layers.length;
 		if (this._numLayers == 0) return;
 		
