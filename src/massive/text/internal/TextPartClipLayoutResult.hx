@@ -40,17 +40,22 @@ class TextPartClipLayoutResult extends TextPartLayoutResult
 	#end
 	{
 		var clip:Clip;
-		var location:ClipLocation = cast this.elementLocations[0];
-		var frame:Frame = location.clipConfig.animation.referenceFrame;
+		var location:ClipLocation = null;
+		var frame:Frame = null;
 		
-		if (this.textureIndex == -1) 
+		if (this.elementLocations.length != 0)
 		{
-			var texture:Texture = frame.rootTexture;
-			this.textureIndex = display.getTextureIndex(texture);
-			if (this.textureIndex == -1)
+			location = cast this.elementLocations[0];
+			frame = location.clipConfig.animation.referenceFrame;
+			if (this.textureIndex == -1) 
 			{
-				this.textureIndex = display.addTexture(texture);
-				addedTextures[addedTextures.length] = texture;
+				var texture:Texture = frame.rootTexture;
+				this.textureIndex = display.getTextureIndex(texture);
+				if (this.textureIndex == -1)
+				{
+					this.textureIndex = display.addTexture(texture);
+					addedTextures[addedTextures.length] = texture;
+				}
 			}
 		}
 		

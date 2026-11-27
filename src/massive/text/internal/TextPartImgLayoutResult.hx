@@ -41,7 +41,7 @@ class TextPartImgLayoutResult extends TextPartLayoutResult
 		var img:Img;
 		var location:ImgLocation;
 		
-		if (this.textureIndex == -1)
+		if (this.textureIndex == -1 && this.elementLocations.length != 0)
 		{
 			location = cast this.elementLocations[0];
 			var texture:Texture = location.imgConfig.frame.rootTexture;
