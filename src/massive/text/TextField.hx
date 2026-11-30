@@ -543,7 +543,7 @@ class TextField extends ContainerBase implements IValidating
 			var w:Float = this._isHorizontalAutoSize ? 1000000 : this._width;
 			var h:Float = this._isVerticalAutoSize ? 1000000 : this._height;
 			
-			this._textResult = MassiveText.processText(w, h, this._textObject, this._langRules);
+			this._textResult = MassiveText.processText(w, h, this._textObject, this._langRules, this._isHorizontalAutoSize, this._isVerticalAutoSize);
 			this._textResult.textSpeed = this._textSpeed * MassiveText.textSpeed;
 			this._textResult.getImages(display, this._datas, this._images, this._clips, this._addedTextures, true);// , this._animationEnabled);
 			ElementLocation.rechargePool();

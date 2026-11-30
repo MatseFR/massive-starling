@@ -655,7 +655,7 @@ class MassiveText
 		_restrictImageHeightOverflow = format.restrictImgHeightOverflow;
 	}
 	
-	public static function processText(width:Float, height:Float, text:Text, langRules:LangRules):TextLayoutResult
+	public static function processText(width:Float, height:Float, text:Text, langRules:LangRules, autoSizeH:Bool, autoSizeV:Bool):TextLayoutResult
 	{
 		if (text.format == null) text.format = defaultTextFormat;
 		if (text.options == null) text.options = defaultTextOptions;
@@ -1166,6 +1166,25 @@ class MassiveText
 		var xOffset:Int = 0;
 		var yOffset:Int = 0;
 		var right:Float;
+		
+		if (autoSizeV)
+		{
+			containerHeight = bottom;
+		}
+		
+		if (autoSizeH && doHAlign)
+		{
+			var xMax:Float = 0.0;
+			for (lineID in 0...numLines)
+			{
+				_currentLine = _lines[lineID];
+				if (_currentLine.length == 0) continue;
+				testLocation = _currentLine[_currentLine.length - 1];
+				right = testLocation.x - testLocation.xOffset + testLocation.xAdvance;
+				if (right >= xMax) xMax = right;
+			}
+			containerWidth = xMax;
+		}
 		
 		if (vAlign == TextAlign.BOTTOM)
 		{
