@@ -1,7 +1,6 @@
 package;
 
 import openfl.display.Sprite;
-import openfl.Lib;
 import openfl.display.StageScaleMode;
 import openfl.display3D.Context3DRenderMode;
 import openfl.events.Event;
@@ -37,9 +36,10 @@ class Main extends Sprite
 		//Mesh.defaultStyle = MultiTextureStyle;
 		
 		this._starling = new Starling(MassiveTextDemo, this.stage, null, null, Context3DRenderMode.AUTO, "auto");
+		//this._starling = new Starling(StarlingTextFieldTest, this.stage, null, null, Context3DRenderMode.AUTO, "auto");
 		//this._starling = new Starling(MassiveDemo, this.stage, null, null, Context3DRenderMode.AUTO, Context3DProfile.BASELINE);
-		//this._starling.enableErrorChecking = Capabilities.isDebugger;
-		this._starling.showStats = true;
+		//this._starling.enableErrorChecking = true;
+		//this._starling.showStats = true;
 		this._starling.skipUnchangedFrames = true;
 		this._starling.supportBrowserZoom = true;
 		this._starling.supportHighResolutions = false;
